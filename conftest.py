@@ -1,27 +1,23 @@
 import pytest
 import requests
 from config.hosts import BASE_URL
-from config.credentials import ADMIN_USERNAME, ADMIN_PASSWORD
+from data.auth import AuthData
 from data.booking import BookingData
 
 @pytest.fixture
 def auth_session():
-    session = requests.Session()  # Создаем сессию
+    session = requests.Session()
 
-    auth_data = {
-        "username": ADMIN_USERNAME,
-        "password": ADMIN_PASSWORD
-    }
-    auth_response = session.post(f"{BASE_URL}/auth", json=auth_data)  # через session шлем запрос
-    token = auth_response.json()["token"]  # Забираем токен из ответа
+    auth_data = AuthData.admin_credentials()
+    auth_response = session.post(f"{BASE_URL}/auth", json=auth_data)
+    token = auth_response.json()["token"]
+    session.headers.update({"Cookie": f"token={token}"})
 
-    session.headers.update({"Cookie": f"token={token}"})  # добавляем токен в Cookie header
-
-    return session  # Возвращаем объект session в тест!
+    return session
 
 @pytest.fixture
 def created_booking(auth_session):
-    # создаем бронирование
+
     booking_data = BookingData.creation_booking_data()
     response_data = requests.post(f"{BASE_URL}/booking", json=booking_data).json()
     booking_id = response_data['bookingid']
